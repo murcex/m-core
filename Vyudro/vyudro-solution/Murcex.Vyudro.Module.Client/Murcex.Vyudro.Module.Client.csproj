@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.13" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.15" />
     <ProjectReference Include="$(MCoreRoot)Implements\implements-telluride\Murcex.Implements.DataTools\Murcex.Implements.DataTools.csproj" />
     <ProjectReference Include="$(MCoreRoot)KirokuG2\kirokug2-solution\KirokuG2.Module.Client\KirokuG2.Module.Client.csproj" />
     <ProjectReference Include="$(MCoreRoot)PlyQor\plyqor-solution\PlyQor.Module.Client\PlyQor.Module.Client.csproj" />
