@@ -1,0 +1,202 @@
+using Murcex.Orbital.Scheduler.Interface;
+using Murcex.Orbital.Scheduler.Models;
+
+namespace Murcex.Orbital.Scheduler;
+
+public sealed class OrbitalScheduler
+{
+    private readonly object _sync = new();
+    private readonly IOrbitalClock _clock;
+    private readonly IScheduledTaskExecutor _executor;
+    private readonly ISchedulerLogger _logger;
+    private readonly Dictionary<string, ScheduleState> _states;
+
+    public OrbitalScheduler(
+        IEnumerable<ScheduledTaskDefinition> definitions,
+        IScheduledTaskExecutor executor,
+        IOrbitalClock clock,
+        ISchedulerLogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(executor);
+        ArgumentNullException.ThrowIfNull(clock);
+
+        _clock = clock;
+        _executor = executor;
+        _logger = logger ?? NullSchedulerLogger.Instance;
+
+        var startup = clock.UtcNow;
+        _states = TaskDefinitionValidator
+            .Validate(definitions)
+            .ToDictionary(
+                definition => definition.Id!,
+                definition => new ScheduleState(definition, CalculateInitialDue(definition, startup)),
+                StringComparer.OrdinalIgnoreCase);
+    }
+
+    public IReadOnlyCollection<string> ActiveTaskIds
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _states.Values
+                    .Where(state => state.IsActive)
+                    .Select(state => state.Definition.Id!)
+                    .ToArray();
+            }
+        }
+    }
+
+    public DateTimeOffset GetNextDueUtc(string taskId)
+    {
+        if (string.IsNullOrWhiteSpace(taskId))
+        {
+            throw new ArgumentException("A task ID is required.", nameof(taskId));
+        }
+
+        lock (_sync)
+        {
+            if (!_states.TryGetValue(taskId, out var state))
+            {
+                throw new KeyNotFoundException($"Task '{taskId}' was not found.");
+            }
+
+            return state.NextDueUtc;
+        }
+    }
+
+    public Task CheckDueTasksAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var dispatches = new List<ScheduleState>();
+        var now = _clock.UtcNow;
+
+        lock (_sync)
+        {
+            foreach (var state in _states.Values)
+            {
+                if (state.NextDueUtc > now)
+                {
+                    continue;
+                }
+
+                AdvanceToFuture(state, now);
+
+                if (state.IsActive)
+                {
+                    _logger.Log(new SchedulerLogEvent(
+                        SchedulerLogEventKind.SkippedOverlap,
+                        state.Definition.Id!,
+                        "The task was already active when its schedule became due."));
+                    continue;
+                }
+
+                state.IsActive = true;
+                _logger.Log(new SchedulerLogEvent(
+                    SchedulerLogEventKind.Dispatch,
+                    state.Definition.Id!,
+                    $"Dispatching module '{state.Definition.ModuleReference}'."));
+                dispatches.Add(state);
+            }
+        }
+
+        foreach (var state in dispatches)
+        {
+            _ = ExecuteAsync(state, cancellationToken);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task ExecuteAsync(ScheduleState state, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _executor.ExecuteAsync(state.Definition, cancellationToken).ConfigureAwait(false);
+            _logger.Log(new SchedulerLogEvent(
+                SchedulerLogEventKind.Completed,
+                state.Definition.Id!,
+                "The task completed."));
+        }
+        catch (OperationCanceledException exception)
+        {
+            _logger.Log(new SchedulerLogEvent(
+                SchedulerLogEventKind.Cancelled,
+                state.Definition.Id!,
+                "The task was cancelled.",
+                exception));
+        }
+        catch (Exception exception)
+        {
+            _logger.Log(new SchedulerLogEvent(
+                SchedulerLogEventKind.Failed,
+                state.Definition.Id!,
+                "The task failed.",
+                exception));
+        }
+        finally
+        {
+            lock (_sync)
+            {
+                state.IsActive = false;
+            }
+        }
+    }
+
+    private static DateTimeOffset CalculateInitialDue(
+        ScheduledTaskDefinition definition,
+        DateTimeOffset startup)
+    {
+        if (definition.Interval.HasValue)
+        {
+            return startup + definition.Interval.Value;
+        }
+
+        var dailyTime = definition.DailyUtcTime!.Value;
+        var candidate = new DateTimeOffset(
+            startup.UtcDateTime.Date.Add(dailyTime.ToTimeSpan()),
+            TimeSpan.Zero);
+
+        return candidate > startup ? candidate : candidate.AddDays(1);
+    }
+
+    private static void AdvanceToFuture(ScheduleState state, DateTimeOffset now)
+    {
+        if (state.Definition.Interval is { } interval)
+        {
+            var elapsedTicks = now.UtcTicks - state.NextDueUtc.UtcTicks;
+            var intervalsToAdvance = elapsedTicks < 0
+                ? 1
+                : elapsedTicks / interval.Ticks + 1;
+            state.NextDueUtc = state.NextDueUtc.AddTicks(interval.Ticks * intervalsToAdvance);
+            return;
+        }
+
+        do
+        {
+            state.NextDueUtc = state.NextDueUtc.AddDays(1);
+        }
+        while (state.NextDueUtc <= now);
+    }
+
+    private sealed class ScheduleState(
+        ScheduledTaskDefinition definition,
+        DateTimeOffset nextDueUtc)
+    {
+        public ScheduledTaskDefinition Definition { get; } = definition;
+
+        public DateTimeOffset NextDueUtc { get; set; } = nextDueUtc;
+
+        public bool IsActive { get; set; }
+    }
+
+    private sealed class NullSchedulerLogger : ISchedulerLogger
+    {
+        public static NullSchedulerLogger Instance { get; } = new();
+
+        public void Log(SchedulerLogEvent logEvent)
+        {
+        }
+    }
+}
