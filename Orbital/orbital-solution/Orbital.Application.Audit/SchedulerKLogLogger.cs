@@ -120,7 +120,10 @@ public sealed class SchedulerKLogLogger : ISchedulerLogger
             $"[{DateTime.UtcNow:o}] {logEvent.Kind} task={logEvent.TaskId}" +
             (string.IsNullOrWhiteSpace(logEvent.Message)
                 ? string.Empty
-                : $" {logEvent.Message}"));
+                : $" {logEvent.Message}") +
+            (logEvent.Exception is null
+                ? string.Empty
+                : $" {logEvent.Exception.GetType().Name}: {logEvent.Exception.Message}"));
     }
 
     private static string BuildMessage(SchedulerLogEvent logEvent)

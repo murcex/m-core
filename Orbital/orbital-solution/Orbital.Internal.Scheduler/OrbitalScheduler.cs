@@ -10,6 +10,7 @@ public sealed class OrbitalScheduler
     private readonly IScheduledTaskExecutor _executor;
     private readonly ISchedulerLogger _logger;
     private readonly Dictionary<string, ScheduleState> _states;
+    private readonly HashSet<Task> _activeRuns = [];
 
     public OrbitalScheduler(
         IEnumerable<ScheduledTaskDefinition> definitions,
@@ -103,10 +104,42 @@ public sealed class OrbitalScheduler
 
         foreach (var state in dispatches)
         {
-            _ = ExecuteAsync(state, cancellationToken);
+            StartRun(state, cancellationToken);
         }
 
         return Task.CompletedTask;
+    }
+
+    public async Task WaitForActiveRunsAsync()
+    {
+        Task[] activeRuns;
+        lock (_sync)
+        {
+            activeRuns = _activeRuns.ToArray();
+        }
+
+        await Task.WhenAll(activeRuns).ConfigureAwait(false);
+    }
+
+    private void StartRun(ScheduleState state, CancellationToken cancellationToken)
+    {
+        var run = ExecuteAsync(state, cancellationToken);
+        lock (_sync)
+        {
+            _activeRuns.Add(run);
+        }
+
+        _ = run.ContinueWith(
+            completedRun =>
+            {
+                lock (_sync)
+                {
+                    _activeRuns.Remove(completedRun);
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private async Task ExecuteAsync(ScheduleState state, CancellationToken cancellationToken)

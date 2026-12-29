@@ -10,6 +10,26 @@ var configurationPath = args.Length > 0
 
 try
 {
+    using var cancellation = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, eventArgs) =>
+    {
+        eventArgs.Cancel = true;
+        cancellation.Cancel();
+    };
+
+    if (args.Length > 0 &&
+        string.Equals(args[0], "--home", StringComparison.OrdinalIgnoreCase))
+    {
+        if (args.Length != 2)
+        {
+            throw new ArgumentException(
+                "Phase 3 mode requires exactly one home directory: --home <path>.");
+        }
+
+        await Phase3AuditRunner.RunAsync(args[1], cancellation.Token);
+        return 0;
+    }
+
     var configuration = AuditConfiguration.Load(configurationPath);
     KManager.Configure(
         new LocalKLogOptions { DirectoryPath = configuration.LogDirectory },
@@ -18,13 +38,6 @@ try
     Console.WriteLine($"Local logs: {configuration.LogDirectory}");
     Console.WriteLine("Audit clock advances one scheduler minute per second.");
     Console.WriteLine("Press Ctrl+C to stop.");
-
-    using var cancellation = new CancellationTokenSource();
-    Console.CancelKeyPress += (_, eventArgs) =>
-    {
-        eventArgs.Cancel = true;
-        cancellation.Cancel();
-    };
 
     var clock = new AuditClock(DateTimeOffset.UtcNow);
     var scheduler = new OrbitalScheduler(
