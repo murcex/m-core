@@ -15,6 +15,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.DummyMo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.DummyModule.Test", "Orbital.Application.DummyModule.Test\Orbital.Application.DummyModule.Test.csproj", "{A86585DE-6737-4DC5-A8EA-11256C886BF0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Internal.Hub", "Orbital.Internal.Hub\Orbital.Internal.Hub.csproj", "{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Internal.Hub.Test", "Orbital.Internal.Hub.Test\Orbital.Internal.Hub.Test.csproj", "{C05F243E-86D9-4427-896C-48D94104E0C1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +101,30 @@ Global
 		{A86585DE-6737-4DC5-A8EA-11256C886BF0}.Release|x64.Build.0 = Release|Any CPU
 		{A86585DE-6737-4DC5-A8EA-11256C886BF0}.Release|x86.ActiveCfg = Release|Any CPU
 		{A86585DE-6737-4DC5-A8EA-11256C886BF0}.Release|x86.Build.0 = Release|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Debug|x64.Build.0 = Debug|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Debug|x86.Build.0 = Debug|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Release|x64.ActiveCfg = Release|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Release|x64.Build.0 = Release|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Release|x86.ActiveCfg = Release|Any CPU
+		{F6276DB3-1B5E-4000-8574-70BE81A5DEFF}.Release|x86.Build.0 = Release|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Debug|x64.Build.0 = Debug|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Debug|x86.Build.0 = Debug|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Release|x64.ActiveCfg = Release|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Release|x64.Build.0 = Release|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Release|x86.ActiveCfg = Release|Any CPU
+		{C05F243E-86D9-4427-896C-48D94104E0C1}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

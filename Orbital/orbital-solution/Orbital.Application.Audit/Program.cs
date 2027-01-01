@@ -30,6 +30,22 @@ try
         return 0;
     }
 
+    if (args.Length > 0 &&
+        string.Equals(args[0], "--hub", StringComparison.OrdinalIgnoreCase))
+    {
+        if (args.Length != 3)
+        {
+            throw new ArgumentException(
+                "Phase 4 mode requires a Hub root and device ID: --hub <root> <deviceId>.");
+        }
+
+        await Phase4HubAuditRunner.RunAsync(
+            args[1],
+            args[2],
+            cancellation.Token);
+        return 0;
+    }
+
     var configuration = AuditConfiguration.Load(configurationPath);
     KManager.Configure(
         new LocalKLogOptions { DirectoryPath = configuration.LogDirectory },
