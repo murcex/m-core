@@ -1,0 +1,69 @@
+# Orbital Phase 5: Local Agent
+
+Phase 5 adds `Orbital.Internal.Agent`, an in-process Agent manager that consumes the Phase 4 local Hub contract. It does not add HTTP, remote configuration, a Windows service, signatures, device registration, or remote telemetry.
+
+## Build and run
+
+```powershell
+dotnet build .\Orbital\orbital-solution\Orbital.sln
+dotnet test .\Orbital\orbital-solution\Orbital.sln
+dotnet test .\Orbital\logging-solution\Orbital.Logging.sln
+```
+
+Run the Audit host with separate Hub and Agent roots:
+
+```powershell
+dotnet run --project .\Orbital\orbital-solution\Orbital.Application.Audit\Orbital.Application.Audit.csproj -- `
+  --agent C:\OrbitalHub C:\OrbitalAgent device-1
+```
+
+The Hub root is used only through `IOrbitalHubClient`. The Agent owns:
+
+```text
+C:\OrbitalAgent\
+  managed\modules\<module>\<version-hash>\
+  managed\tasks\
+  storage\<module>\
+  logs\
+  state\
+    desired.json
+    applied.json
+    applied.hash
+    pending.hash
+  staging\
+```
+
+Installed module-version directories and task INI files are Hub-managed. Module versions must not write into their installed directory. A module receives its shared writable storage path in `ORBITAL_MODULE_STORAGE`; that directory is shared by versions of the same module. Logs, state, staging, old versions, and unrelated paths are not removed by task or module publication cleanup. Phase 3 files are not adopted; use a separate Agent home for managed content.
+
+## Startup, updates, and offline operation
+
+Startup performs the Hub hash check before enabling module dispatch. A changed or unavailable local manifest is retrieved through the Hub client, persisted as desired state, and then its individual files are fetched and SHA-256 verified. Even an unchanged hash inventories every manifest-managed file. Valid files are not downloaded again; missing or changed files are repaired when the Hub is available.
+
+`pending.hash` is written before preparation and is removed only after activation and `applied.json`/`applied.hash` persistence. A failed download, validation, or activation blocks new module dispatches while existing runs finish. A restart with a pending update remains blocked until the desired state is successfully prepared and activated. Internal Hub checks remain available for recovery.
+
+If the Hub has no publication or is unavailable, the Agent distinguishes that condition in its log and uses only a locally persisted, verified applied manifest. If no applied state exists, module dispatch remains blocked. An unavailable Hub is not interpreted as a deletion request.
+
+## Scheduling and live versions
+
+The Agent registers hidden internal tasks in the same scheduler:
+
+| Task | Schedule |
+| --- | --- |
+| `__orbital_system_hub_check` | every 15 minutes |
+| `__orbital_system_cleanup` | daily at 03:00 UTC |
+
+Interval schedules use fixed UTC boundaries and support `1m`, `5m`, `10m`, `15m`, `30m`, and `1h`. A due check dispatches at most one overdue occurrence and advances to a future boundary. Existing runs retain their version. A task ID has one active-run marker across definition changes, removal, reintroduction, and module-version activation; a due occurrence while active is skipped.
+
+New module versions are installed side by side and selected for new dispatches only after complete activation. Cleanup skips versions referenced by active runs or pending state and removes retired versions only in later passes when no references remain.
+
+## Hub package demonstration
+
+Create a Phase 4 package ZIP and copy it into `<HubRoot>\upload` using a temporary non-`.zip` filename, then rename it to `.zip`. The Agent process performs its startup Hub pass and applies the resulting manifest. The Hub's `inventory\snapshots`, `inventory\content`, and `current.txt` remain separate from the Agent-managed home. Use `Ctrl+C` to stop the Audit host.
+
+For a controlled demonstration, publish an initial package, then a tasks-only package, then a new module version while a task is held running. Publish an invalid package or make a file unavailable to observe dispatch blocking, then restore the package and allow the next Hub check to recover. Trigger cleanup while the old version is still referenced; it must log a skip, and a later pass may remove it after the run completes.
+
+Managed module processes are supervised with a Windows Job Object configured to terminate descendants when the Agent process exits. Normal task cancellation also terminates the process tree. Job association is established immediately after process creation; failure kills the child and fails the task rather than leaving an unsupervised process. Crash verification requires running the Audit host and a real managed child on Windows; the automated cross-platform test suite does not claim to verify an actual Agent crash.
+
+## Tests and prototype limits
+
+The focused Agent tests cover desired/applied persistence, unchanged-hash startup auditing and repair, and failed-update dispatch blocking. Scheduler, Hub, Audit, and logger tests remain in their existing projects. This is a single-process prototype: it does not implement HTTP retries, remote configuration, authorization, rollout, version policies, multi-device coordination, service installation, signatures, or process reconnection after a crash.

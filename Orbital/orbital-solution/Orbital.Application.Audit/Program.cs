@@ -46,6 +46,24 @@ try
         return 0;
     }
 
+    if (args.Length > 0 &&
+        string.Equals(args[0], "--agent", StringComparison.OrdinalIgnoreCase))
+    {
+        if (args.Length != 4)
+        {
+            throw new ArgumentException(
+                "Phase 5 mode requires a Hub root, Agent home and device ID: " +
+                "--agent <hubRoot> <agentHome> <deviceId>.");
+        }
+
+        await Phase5AgentAuditRunner.RunAsync(
+            args[1],
+            args[2],
+            args[3],
+            cancellation.Token);
+        return 0;
+    }
+
     var configuration = AuditConfiguration.Load(configurationPath);
     KManager.Configure(
         new LocalKLogOptions { DirectoryPath = configuration.LogDirectory },

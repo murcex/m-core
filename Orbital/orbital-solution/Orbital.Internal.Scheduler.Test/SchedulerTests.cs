@@ -25,6 +25,64 @@ public sealed class SchedulerTests
     }
 
     [TestMethod]
+    public void IntervalSchedulesUseStrictUtcBoundaries()
+    {
+        var clock = new TestClock(
+            new DateTimeOffset(2026, 1, 1, 2, 2, 0, TimeSpan.Zero));
+        var scheduler = CreateScheduler(
+            clock,
+            new ScheduledTaskDefinition("five", "module", TimeSpan.FromMinutes(5)));
+
+        Assert.AreEqual(
+            new DateTimeOffset(2026, 1, 1, 2, 5, 0, TimeSpan.Zero),
+            scheduler.GetNextDueUtc("five"));
+
+        clock.UtcNow = new DateTimeOffset(
+            2026,
+            1,
+            1,
+            2,
+            5,
+            0,
+            TimeSpan.Zero);
+        scheduler.ApplyDefinitions(
+            [new ScheduledTaskDefinition("five", "module", TimeSpan.FromMinutes(5))]);
+
+        Assert.AreEqual(
+            new DateTimeOffset(2026, 1, 1, 2, 10, 0, TimeSpan.Zero),
+            scheduler.GetNextDueUtc("five"));
+    }
+
+    [TestMethod]
+    public void ApplyingDefinitionsRetainsActiveMarkerAcrossRemovalAndReintroduction()
+    {
+        var clock = new TestClock(
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var execution = new TaskCompletionSource<object?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var scheduler = new OrbitalScheduler(
+            [new ScheduledTaskDefinition("task", "module", TimeSpan.FromMinutes(1))],
+            new RecordingExecutor((_, _) => execution.Task),
+            clock);
+
+        clock.UtcNow = new DateTimeOffset(
+            2026,
+            1,
+            1,
+            0,
+            1,
+            0,
+            TimeSpan.Zero);
+        _ = scheduler.CheckDueTasksAsync();
+        scheduler.ApplyDefinitions([]);
+        scheduler.ApplyDefinitions(
+            [new ScheduledTaskDefinition("task", "module-v2", TimeSpan.FromMinutes(5))]);
+
+        Assert.IsTrue(scheduler.ActiveTaskIds.Contains("task"));
+        execution.SetResult(null);
+    }
+
+    [TestMethod]
     public void InvalidAndDuplicateDefinitionsAreRejected()
     {
         var clock = new TestClock(DateTimeOffset.UtcNow);
@@ -185,7 +243,7 @@ public sealed class SchedulerTests
             new ScheduledTaskDefinition("daily", "module", DailyUtcTime: new TimeOnly(1, 0)));
 
         Assert.AreEqual(startup.AddMinutes(10), first.GetNextDueUtc("interval"));
-        Assert.AreEqual(startup.AddMinutes(15), restarted.GetNextDueUtc("interval"));
+        Assert.AreEqual(startup.AddMinutes(10), restarted.GetNextDueUtc("interval"));
         Assert.AreEqual(startup.AddDays(1), restarted.GetNextDueUtc("daily"));
     }
 

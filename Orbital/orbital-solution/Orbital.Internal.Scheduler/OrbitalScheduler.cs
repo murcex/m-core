@@ -66,6 +66,51 @@ public sealed class OrbitalScheduler
         }
     }
 
+    public void ApplyDefinitions(IEnumerable<ScheduledTaskDefinition> definitions)
+    {
+        var validated = TaskDefinitionValidator
+            .Validate(definitions)
+            .ToDictionary(
+                definition => definition.Id!,
+                StringComparer.OrdinalIgnoreCase);
+        var now = _clock.UtcNow;
+
+        lock (_sync)
+        {
+            foreach (var state in _states.Values.ToArray())
+            {
+                if (validated.TryGetValue(state.Definition.Id!, out var replacement))
+                {
+                    state.Definition = replacement;
+                    state.IsRetired = false;
+                    if (!state.IsActive)
+                    {
+                        state.NextDueUtc = CalculateInitialDue(replacement, now);
+                    }
+
+                    validated.Remove(replacement.Id!);
+                }
+                else if (state.IsActive)
+                {
+                    state.IsRetired = true;
+                }
+                else
+                {
+                    _states.Remove(state.Definition.Id!);
+                }
+            }
+
+            foreach (var definition in validated.Values)
+            {
+                _states.Add(
+                    definition.Id!,
+                    new ScheduleState(
+                        definition,
+                        CalculateInitialDue(definition, now)));
+            }
+        }
+    }
+
     public Task CheckDueTasksAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -172,7 +217,14 @@ public sealed class OrbitalScheduler
         {
             lock (_sync)
             {
-                state.IsActive = false;
+                if (state.IsRetired)
+                {
+                    _states.Remove(state.Definition.Id!);
+                }
+                else
+                {
+                    state.IsActive = false;
+                }
             }
         }
     }
@@ -183,7 +235,11 @@ public sealed class OrbitalScheduler
     {
         if (definition.Interval.HasValue)
         {
-            return startup + definition.Interval.Value;
+            var utcStart = startup.UtcDateTime;
+            var dayStart = new DateTimeOffset(utcStart.Date, TimeSpan.Zero);
+            var elapsedTicks = startup.UtcTicks - dayStart.UtcTicks;
+            var slots = elapsedTicks / definition.Interval.Value.Ticks + 1;
+            return dayStart.AddTicks(slots * definition.Interval.Value.Ticks);
         }
 
         var dailyTime = definition.DailyUtcTime!.Value;
@@ -217,11 +273,13 @@ public sealed class OrbitalScheduler
         ScheduledTaskDefinition definition,
         DateTimeOffset nextDueUtc)
     {
-        public ScheduledTaskDefinition Definition { get; } = definition;
+        public ScheduledTaskDefinition Definition { get; set; } = definition;
 
         public DateTimeOffset NextDueUtc { get; set; } = nextDueUtc;
 
         public bool IsActive { get; set; }
+
+        public bool IsRetired { get; set; }
     }
 
     private sealed class NullSchedulerLogger : ISchedulerLogger

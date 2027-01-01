@@ -11,6 +11,7 @@
     <ProjectReference Include="$(MCoreRoot)Implements\implements-solution\Implements.Module.Configuration\Implements.Module.Configuration.csproj" />
     <ProjectReference Include="..\..\logging-solution\Orbital.Logging\Orbital.Logging.csproj" />
     <ProjectReference Include="..\Orbital.Internal.Hub\Orbital.Internal.Hub.csproj" />
+    <ProjectReference Include="..\Orbital.Internal.Agent\Orbital.Internal.Agent.csproj" />
     <ProjectReference Include="..\Orbital.Internal.Scheduler\Orbital.Internal.Scheduler.csproj" />
   </ItemGroup>
 

@@ -5,6 +5,7 @@ public static class TaskDefinitionValidator
     private static readonly HashSet<TimeSpan> SupportedIntervals =
     [
         TimeSpan.FromMinutes(1),
+        TimeSpan.FromMinutes(5),
         TimeSpan.FromMinutes(10),
         TimeSpan.FromMinutes(15),
         TimeSpan.FromMinutes(30),
