@@ -60,6 +60,31 @@ The Hub root is used only through `IOrbitalHubClient`. The Agent owns its `agent
 
 Installed module-version directories and task INI files are Hub-managed. Module versions must not write into their installed directory. On activation, the Agent creates `agent\storage\<module-id>` if needed and exposes that path as `ORBITAL_MODULE_STORAGE`; it is shared by versions and tasks of the same module and starts empty for a new module. When a module is removed, cleanup deletes its Agent-owned storage only after no desired or retained versions, active runs, pending updates, or staged work reference it. Logs, state, and unrelated paths are never removed by this policy. Phase 3 files are not adopted; use a separate Agent home for managed content.
 
+## Module tasks, arguments, and configuration
+
+Multiple task IDs may reference the same module and executable. Task-specific values belong in the task definition rather than the module-wide `Config.ini`. The planned execution shape is:
+
+```ini
+[temperature-reading]
+module=DummyModule
+cycle=1m
+argument.sensor_id=outside-01
+argument.unit=celsius
+argument.config=${ORBITAL_MODULE_ROOT}\task-cfg\${ORBITAL_TASK_ID}.ini
+argument.output=${ORBITAL_MODULE_STORAGE}
+```
+
+Orbital expands only documented, reserved tokens when constructing the process argument list:
+
+```text
+${ORBITAL_TASK_ID}        -> temperature-reading
+${ORBITAL_MODULE_ID}      -> DummyModule
+${ORBITAL_MODULE_ROOT}    -> C:\Orbital\agent\managed\modules\DummyModule\<version-hash>
+${ORBITAL_MODULE_STORAGE} -> C:\Orbital\agent\storage\DummyModule
+```
+
+`ORBITAL_MODULE_ROOT` is the immutable installed module-version directory and may contain author-supplied read-only files such as `task-cfg`. `ORBITAL_MODULE_STORAGE` is the module-specific writable runtime directory. `ORBITAL_TASK_STORAGE` and `ORBITAL_TASK_CONFIG` are intentionally not part of this contract; required configuration is deployed with the module or supplied as task arguments. Unknown tokens, unsafe paths, and arguments that escape owned directories must be rejected. The current process runner and dummy module still require the corresponding argument-passing implementation before this contract is executable.
+
 ## Startup, updates, and offline operation
 
 Startup performs the Hub hash check before enabling module dispatch. A changed or unavailable local manifest is retrieved through the Hub client, persisted as desired state, and then its individual files are fetched and SHA-256 verified. Even an unchanged hash inventories every manifest-managed file. Valid files are not downloaded again; missing or changed files are repaired when the Hub is available.
