@@ -61,7 +61,7 @@ try
     {
         await scheduler.CheckDueTasksAsync(cancellation.Token)
             .ConfigureAwait(false);
-        await Task.Delay(TimeSpan.FromSeconds(1), cancellation.Token)
+        await Task.Delay(TimeSpan.FromMinutes(1), cancellation.Token)
             .ConfigureAwait(false);
     }
 

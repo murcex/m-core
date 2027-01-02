@@ -35,7 +35,7 @@ public static class Phase5AgentRunner
         {
             await scheduler.CheckDueTasksAsync(cancellationToken)
                 .ConfigureAwait(false);
-            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken)
+            await Task.Delay(TimeSpan.FromMinutes(1), cancellationToken)
                 .ConfigureAwait(false);
         }
     }

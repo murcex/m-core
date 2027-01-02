@@ -138,7 +138,7 @@ The Agent registers hidden internal tasks in the same scheduler:
 
 Interval schedules use fixed UTC boundaries and support `1m`, `5m`, `10m`, `15m`, `30m`, and `1h`. A due check dispatches at most one overdue occurrence and advances to a future boundary. Existing runs retain their version. A task ID has one active-run marker across definition changes, removal, reintroduction, and module-version activation; a due occurrence while active is skipped.
 
-For debugging, every scheduler cycle emits a summary to the console and local logs. A cycle with no due work reports `zero jobs to run`; a cycle that dispatches work reports the number started and each task ID. The standalone service uses real UTC time; accelerated clocks belong only in focused tests.
+For debugging, each one-minute scheduler cycle emits a summary to the console and local logs. A cycle with no due work reports `zero jobs to run`; a cycle that dispatches work reports the number started and each task ID. The standalone service uses real UTC time; accelerated clocks belong only in focused tests.
 
 New module versions are installed side by side and selected for new dispatches only after complete activation. Cleanup skips versions referenced by active runs or pending state and removes retired versions only in later passes when no references remain.
 
