@@ -39,7 +39,7 @@ The current host is run from the published executable:
 .\Orbital.Agent.exe --root C:\Orbital --device-id device-1
 ```
 
-On first run the root structure is initialized and the process exits; run it again to start scheduling. The service clock advances one scheduler minute per real second. Press `Ctrl+C` to stop cleanly.
+On first run the root structure is initialized and the process exits; run it again to start scheduling. The service uses real UTC time and checks the scheduler once per minute. Press `Ctrl+C` to stop cleanly.
 
 The application creates three in-memory scheduled tasks:
 
@@ -47,7 +47,7 @@ The application creates three in-memory scheduled tasks:
 - `slow-task` remains active long enough to demonstrate skipped overlap events.
 - `failing-task` intentionally fails to demonstrate failure logging.
 
-The scheduler still uses its normal due-time, fixed-rate, overlap, concurrency, and cancellation behavior. Only the injected Audit clock is accelerated for manual observation.
+The scheduler uses its normal due-time, fixed-rate, overlap, concurrency, and cancellation behavior. Accelerated clocks are limited to focused tests.
 
 ## Logging integration
 

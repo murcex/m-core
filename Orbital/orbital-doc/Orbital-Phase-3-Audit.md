@@ -69,7 +69,7 @@ Task IDs must be unique case-insensitively. Each file must have one section and 
 
 ## Observe and stop the Audit
 
-The former Phase 3 Audit mode is now hosted by `Orbital.Agent.exe`. Start the service command above twice: the first run creates the master-root layout and exits, and the second run starts the Agent and scheduler. The accelerated service clock advances one scheduler minute per second, so a `1m` task runs shortly after startup.
+The former Phase 3 Audit mode is now hosted by `Orbital.Agent.exe`. Start the service command above twice: the first run creates the master-root layout and exits, and the second run starts the Agent and scheduler. The service uses real UTC time and checks the scheduler once per minute.
 
 Press `Ctrl+C` to stop. Cancellation terminates the child process tree and waits for active runs to finish before the Audit process exits. This is a provisional Phase 3 Audit policy, not a final production shutdown policy.
 
