@@ -59,7 +59,7 @@ module=DummyModule
 cycle=1m
 ```
 
-Supported schedules are `1m`, `10m`, `15m`, `30m`, `1h`, and daily UTC `HH:mm`. Tasks are associated with the package module. Upserts replace only the named task; omitted tasks remain. Removing an absent task is a logged no-op. A task cannot be both supplied and removed in one package.
+Supported schedules are `1m`, `5m`, `10m`, `15m`, `30m`, `1h`, and daily UTC `HH:mm`. Tasks are associated with the package module. Upserts replace only the named task; omitted tasks remain. Removing an absent task is a logged no-op. A task cannot be both supplied and removed in one package.
 
 Packages are staged and fully validated before publication. Absolute paths, traversal, duplicate or case-colliding ZIP paths, symbolic links, unsupported root paths, malformed metadata, missing executables, invalid tasks, unsafe identifiers, and extraction limits are rejected. Rejected ZIPs remain in `failed` with a unique ZIP copy and `.error.txt` file. Uploaded code is never executed.
 

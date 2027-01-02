@@ -16,6 +16,7 @@ internal static class HubTaskParser
         new Dictionary<string, TimeSpan>(StringComparer.OrdinalIgnoreCase)
         {
             ["1m"] = TimeSpan.FromMinutes(1),
+            ["5m"] = TimeSpan.FromMinutes(5),
             ["10m"] = TimeSpan.FromMinutes(10),
             ["15m"] = TimeSpan.FromMinutes(15),
             ["30m"] = TimeSpan.FromMinutes(30),
