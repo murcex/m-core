@@ -7,7 +7,7 @@ Phase 3 extends the Phase 2 Audit application with a local home directory, task 
 Run Phase 3 with an explicit home directory:
 
 ```powershell
-dotnet run --project .\Orbital\orbital-solution\Orbital.Application.Audit\Orbital.Application.Audit.csproj -- --home C:\OrbitalAudit
+.\Orbital.Agent.exe --root C:\Orbital --device-id device-1
 ```
 
 Startup creates these directories if they are missing and never replaces existing files:
@@ -69,7 +69,7 @@ Task IDs must be unique case-insensitively. Each file must have one section and 
 
 ## Observe and stop the Audit
 
-Start the Audit command above. The accelerated Audit clock advances one scheduler minute per second, so a `1m` task runs shortly after startup. Scheduler events and module stdout/stderr are printed to the console. Completed scheduler log instances are written under `<home>\logs`; dummy output files appear under the configured external output directory.
+The former Phase 3 Audit mode is now hosted by `Orbital.Agent.exe`. Start the service command above twice: the first run creates the master-root layout and exits, and the second run starts the Agent and scheduler. The accelerated service clock advances one scheduler minute per second, so a `1m` task runs shortly after startup.
 
 Press `Ctrl+C` to stop. Cancellation terminates the child process tree and waits for active runs to finish before the Audit process exits. This is a provisional Phase 3 Audit policy, not a final production shutdown policy.
 

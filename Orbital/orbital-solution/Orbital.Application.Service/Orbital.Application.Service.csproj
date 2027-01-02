@@ -1,10 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AssemblyName>Orbital.Agent</AssemblyName>
+    <RootNamespace>Murcex.Orbital.Service</RootNamespace>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>None</DebugType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,12 +19,6 @@
     <ProjectReference Include="..\Orbital.Internal.Hub\Orbital.Internal.Hub.csproj" />
     <ProjectReference Include="..\Orbital.Internal.Agent\Orbital.Internal.Agent.csproj" />
     <ProjectReference Include="..\Orbital.Internal.Scheduler\Orbital.Internal.Scheduler.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="Config.ini">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
 
 </Project>

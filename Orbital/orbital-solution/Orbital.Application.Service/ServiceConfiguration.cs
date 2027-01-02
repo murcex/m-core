@@ -1,10 +1,10 @@
 using Implements.Configuration;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
-public sealed record AuditConfiguration(string LogDirectory)
+public sealed record ServiceConfiguration(string LogDirectory)
 {
-    public static AuditConfiguration Load(string path)
+    public static ServiceConfiguration Load(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -15,7 +15,7 @@ public sealed record AuditConfiguration(string LogDirectory)
         if (!File.Exists(configurationPath))
         {
             throw new FileNotFoundException(
-                $"Audit configuration file '{configurationPath}' was not found.",
+                $"Service configuration file '{configurationPath}' was not found.",
                 configurationPath);
         }
 
@@ -25,14 +25,14 @@ public sealed record AuditConfiguration(string LogDirectory)
         if (!configuration.TryGetValue("application", out var application))
         {
             throw new InvalidOperationException(
-                "Audit configuration is missing the [application] section.");
+                "Service configuration is missing the [application] section.");
         }
 
         if (!application.TryGetValue("log_directory", out var rawLogDirectory) ||
             string.IsNullOrWhiteSpace(rawLogDirectory))
         {
             throw new InvalidOperationException(
-                "Audit configuration is missing application.log_directory.");
+                "Service configuration is missing application.log_directory.");
         }
 
         var configurationDirectory = Path.GetDirectoryName(configurationPath)
@@ -45,6 +45,6 @@ public sealed record AuditConfiguration(string LogDirectory)
                 $"Configured log directory '{logDirectory}' is a file.");
         }
 
-        return new AuditConfiguration(logDirectory);
+        return new ServiceConfiguration(logDirectory);
     }
 }

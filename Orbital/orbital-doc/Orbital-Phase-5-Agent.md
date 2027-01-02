@@ -1,6 +1,6 @@
 # Orbital Phase 5: Local Agent
 
-Phase 5 adds `Orbital.Internal.Agent`, an in-process Agent manager that consumes the Phase 4 local Hub contract. It does not add HTTP, remote configuration, a Windows service, signatures, device registration, or remote telemetry.
+Phase 5 adds `Orbital.Internal.Agent`, hosted by the standalone `Orbital.Agent.exe` application. The Agent consumes the Phase 4 local Hub contract and runs the Hub, Agent manager, scheduler, and module executor in one process. It does not add HTTP, remote configuration, a Windows service, signatures, device registration, or remote telemetry.
 
 ## Build and run
 
@@ -10,28 +10,53 @@ dotnet test .\Orbital\orbital-solution\Orbital.sln
 dotnet test .\Orbital\logging-solution\Orbital.Logging.sln
 ```
 
-Run the Audit host with separate Hub and Agent roots:
+Publish the Windows single-file executable:
 
 ```powershell
-dotnet run --project .\Orbital\orbital-solution\Orbital.Application.Audit\Orbital.Application.Audit.csproj -- `
-  --agent C:\OrbitalHub C:\OrbitalAgent device-1
+dotnet publish .\Orbital\orbital-solution\Orbital.Application.Service\Orbital.Application.Service.csproj `
+  -c Release `
+  -r win-x64 `
+  --self-contained true `
+  -p:PublishSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:DebugType=None
 ```
 
-The Hub root is used only through `IOrbitalHubClient`. The Agent owns:
+Run it with one master root and a device ID:
+
+```powershell
+.\Orbital.Agent.exe --root C:\Orbital --device-id device-1
+```
+
+The service derives separate owned roots:
 
 ```text
-C:\OrbitalAgent\
-  managed\modules\<module>\<version-hash>\
-  managed\tasks\
-  storage\<module>\
-  logs\
-  state\
-    desired.json
-    applied.json
-    applied.hash
-    pending.hash
-  staging\
+C:\Orbital\
+  agent\
+    managed\modules\<module>\<version-hash>\
+    managed\tasks\
+    storage\<module>\
+    logs\
+    state\
+      desired.json
+      applied.json
+      applied.hash
+      pending.hash
+    staging\
+  hub\
+    upload\
+    failed\
+    log\
+    inventory\
+      content\
+      snapshots\
+      staging\
+      current.txt
 ```
+
+On the first run, the executable creates the complete structure, initializes the local Hub and Agent directories, logs initialization, and exits without starting scheduled work. Run the executable a second time to perform the startup Hub check and launch normal operation. If the structure is incomplete, missing directories are created and the process exits again.
+
+The Hub root is used only through `IOrbitalHubClient`. The Agent owns its `agent` subtree:
 
 Installed module-version directories and task INI files are Hub-managed. Module versions must not write into their installed directory. A module receives its shared writable storage path in `ORBITAL_MODULE_STORAGE`; that directory is shared by versions of the same module. Logs, state, staging, old versions, and unrelated paths are not removed by task or module publication cleanup. Phase 3 files are not adopted; use a separate Agent home for managed content.
 
@@ -58,12 +83,12 @@ New module versions are installed side by side and selected for new dispatches o
 
 ## Hub package demonstration
 
-Create a Phase 4 package ZIP and copy it into `<HubRoot>\upload` using a temporary non-`.zip` filename, then rename it to `.zip`. The Agent process performs its startup Hub pass and applies the resulting manifest. The Hub's `inventory\snapshots`, `inventory\content`, and `current.txt` remain separate from the Agent-managed home. Use `Ctrl+C` to stop the Audit host.
+Create a Phase 4 package ZIP and copy it into `<root>\hub\upload` using a temporary non-`.zip` filename, then rename it to `.zip`. The Agent process performs its startup Hub pass and applies the resulting manifest. Use `Ctrl+C` to stop `Orbital.Agent.exe`.
 
 For a controlled demonstration, publish an initial package, then a tasks-only package, then a new module version while a task is held running. Publish an invalid package or make a file unavailable to observe dispatch blocking, then restore the package and allow the next Hub check to recover. Trigger cleanup while the old version is still referenced; it must log a skip, and a later pass may remove it after the run completes.
 
-Managed module processes are supervised with a Windows Job Object configured to terminate descendants when the Agent process exits. Normal task cancellation also terminates the process tree. Job association is established immediately after process creation; failure kills the child and fails the task rather than leaving an unsupervised process. Crash verification requires running the Audit host and a real managed child on Windows; the automated cross-platform test suite does not claim to verify an actual Agent crash.
+Managed module processes are supervised with a Windows Job Object configured to terminate descendants when the Agent process exits. Normal task cancellation also terminates the process tree. Job association is established immediately after process creation; failure kills the child and fails the task rather than leaving an unsupervised process. Crash verification requires running `Orbital.Agent.exe` and a real managed child on Windows; the automated cross-platform test suite does not claim to verify an actual Agent crash.
 
 ## Tests and prototype limits
 
-The focused Agent tests cover desired/applied persistence, unchanged-hash startup auditing and repair, and failed-update dispatch blocking. Scheduler, Hub, Audit, and logger tests remain in their existing projects. This is a single-process prototype: it does not implement HTTP retries, remote configuration, authorization, rollout, version policies, multi-device coordination, service installation, signatures, or process reconnection after a crash.
+The focused Agent tests cover desired/applied persistence, unchanged-hash startup auditing and repair, and failed-update dispatch blocking. Service-host tests cover the retained Phase 2/3 host components; Scheduler, Hub, Service, and logger tests remain in their existing projects. This is a single-process prototype: it does not implement HTTP retries, remote configuration, authorization, rollout, version policies, multi-device coordination, Windows service installation, signatures, or process reconnection after a crash.

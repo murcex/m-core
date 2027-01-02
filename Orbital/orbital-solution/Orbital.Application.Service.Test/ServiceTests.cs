@@ -1,11 +1,11 @@
-using Murcex.Orbital.Audit;
+using Murcex.Orbital.Service;
 using Murcex.Orbital.Logging;
 using Murcex.Orbital.Scheduler.Models;
 
-namespace Murcex.Orbital.Audit.Test;
+namespace Murcex.Orbital.Service.Test;
 
 [TestClass]
-public sealed class AuditTests
+public sealed class ServiceTests
 {
     [TestMethod]
     public void ConfigurationResolvesRelativeLogDirectory()
@@ -19,7 +19,7 @@ public sealed class AuditTests
             log_directory=logs
             """);
 
-        var configuration = AuditConfiguration.Load(configurationPath);
+        var configuration = ServiceConfiguration.Load(configurationPath);
 
         Assert.AreEqual(
             Path.Combine(directory.Path, "logs"),
@@ -32,11 +32,11 @@ public sealed class AuditTests
         using var directory = TemporaryDirectory.Create();
 
         AssertFileNotFound(() =>
-            AuditConfiguration.Load(Path.Combine(directory.Path, "missing.ini")));
+            ServiceConfiguration.Load(Path.Combine(directory.Path, "missing.ini")));
 
         var missingKey = Path.Combine(directory.Path, "missing-key.ini");
         File.WriteAllText(missingKey, "[application]\n");
-        AssertInvalidOperation(() => AuditConfiguration.Load(missingKey));
+        AssertInvalidOperation(() => ServiceConfiguration.Load(missingKey));
 
         var filePath = Path.Combine(directory.Path, "not-a-directory");
         File.WriteAllText(filePath, "file");
@@ -44,7 +44,7 @@ public sealed class AuditTests
         File.WriteAllText(
             invalidPath,
             $"[application]{Environment.NewLine}log_directory={filePath}");
-        AssertInvalidOperation(() => AuditConfiguration.Load(invalidPath));
+        AssertInvalidOperation(() => ServiceConfiguration.Load(invalidPath));
     }
 
     [TestMethod]
@@ -53,7 +53,7 @@ public sealed class AuditTests
         using var directory = TemporaryDirectory.Create();
         KManager.Configure(
             new LocalKLogOptions { DirectoryPath = directory.Path },
-            "Orbital-Audit-Test");
+            "Orbital-Service-Test");
         var console = new List<string>();
         var adapter = new SchedulerKLogLogger(console.Add);
 
@@ -75,7 +75,7 @@ public sealed class AuditTests
         using var directory = TemporaryDirectory.Create();
         KManager.Configure(
             new LocalKLogOptions { DirectoryPath = directory.Path },
-            "Orbital-Audit-Test");
+            "Orbital-Service-Test");
         var adapter = new SchedulerKLogLogger(_ => { });
 
         adapter.Log(new(SchedulerLogEventKind.Dispatch, "failed-task"));
@@ -103,7 +103,7 @@ public sealed class AuditTests
         using var directory = TemporaryDirectory.Create();
         KManager.Configure(
             new LocalKLogOptions { DirectoryPath = directory.Path },
-            "Orbital-Audit-Test");
+            "Orbital-Service-Test");
         var adapter = new SchedulerKLogLogger(_ => { });
 
         adapter.Log(new(SchedulerLogEventKind.Dispatch, "task-a"));
@@ -130,7 +130,7 @@ public sealed class AuditTests
         using var directory = TemporaryDirectory.Create();
         KManager.Configure(
             new LocalKLogOptions { DirectoryPath = directory.Path },
-            "Orbital-Audit-Test");
+            "Orbital-Service-Test");
         var console = new List<string>();
         var adapter = new SchedulerKLogLogger(console.Add);
         adapter.Log(new(SchedulerLogEventKind.Dispatch, "task-a"));

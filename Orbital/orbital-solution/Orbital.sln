@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -7,9 +7,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Internal.Scheduler"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Internal.Scheduler.Test", "Orbital.Internal.Scheduler.Test\Orbital.Internal.Scheduler.Test.csproj", "{CBEB844D-0475-4D57-AF0F-E1DFA771526C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.Audit", "Orbital.Application.Audit\Orbital.Application.Audit.csproj", "{B9A4AEE4-AD54-44CF-90CE-0968870B70D4}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.Service", "Orbital.Application.Service\Orbital.Application.Service.csproj", "{B9A4AEE4-AD54-44CF-90CE-0968870B70D4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.Audit.Test", "Orbital.Application.Audit.Test\Orbital.Application.Audit.Test.csproj", "{96C16005-6E38-4635-8670-5A1A54736342}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.Service.Test", "Orbital.Application.Service.Test\Orbital.Application.Service.Test.csproj", "{96C16005-6E38-4635-8670-5A1A54736342}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbital.Application.DummyModule", "Orbital.Application.DummyModule\Orbital.Application.DummyModule.csproj", "{77D302AD-746E-4B80-A857-9FA279FD36FF}"
 EndProject

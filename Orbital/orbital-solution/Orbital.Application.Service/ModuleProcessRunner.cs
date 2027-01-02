@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
 public sealed record ModuleProcessResult(int ExitCode, string StandardOutput, string StandardError);
 

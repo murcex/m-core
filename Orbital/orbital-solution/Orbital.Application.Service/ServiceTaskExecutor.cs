@@ -1,13 +1,13 @@
 using Murcex.Orbital.Scheduler.Interface;
 using Murcex.Orbital.Scheduler.Models;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
-public sealed class AuditTaskExecutor : IScheduledTaskExecutor
+public sealed class ServiceTaskExecutor : IScheduledTaskExecutor
 {
     private readonly Action<string> _writeConsole;
 
-    public AuditTaskExecutor(Action<string>? writeConsole = null)
+    public ServiceTaskExecutor(Action<string>? writeConsole = null)
     {
         _writeConsole = writeConsole ?? Console.WriteLine;
     }
@@ -20,7 +20,7 @@ public sealed class AuditTaskExecutor : IScheduledTaskExecutor
 
         if (string.Equals(definition.Id, "failing-task", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Intentional Audit failure.");
+            throw new InvalidOperationException("Intentional Service failure.");
         }
 
         var duration = string.Equals(

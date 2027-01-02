@@ -1,29 +1,29 @@
 using Murcex.Orbital.Logging;
 using Murcex.Orbital.Scheduler;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
-public static class Phase3AuditRunner
+public static class Phase3ServiceRunner
 {
     public static async Task RunAsync(
         string homePath,
         CancellationToken cancellationToken)
     {
-        var home = AuditHome.Initialize(homePath);
+        var home = ServiceHome.Initialize(homePath);
         var modules = ModuleCatalog.Create(home.ModulesDirectory);
         var definitions = new TaskDefinitionLoader().Load(home.TasksDirectory, modules);
 
         KManager.Configure(
             new LocalKLogOptions { DirectoryPath = home.LogsDirectory },
-            "Orbital-Audit");
+            "Orbital-Service");
 
-        Console.WriteLine($"Audit home: {home.RootDirectory}");
+        Console.WriteLine($"Service home: {home.RootDirectory}");
         Console.WriteLine($"Local logs: {home.LogsDirectory}");
         Console.WriteLine($"Loaded tasks: {definitions.Count}");
-        Console.WriteLine("Audit clock advances one scheduler minute per second.");
+        Console.WriteLine("Service clock advances one scheduler minute per second.");
         Console.WriteLine("Press Ctrl+C to stop.");
 
-        var clock = new AuditClock(DateTimeOffset.UtcNow);
+        var clock = new ServiceClock(DateTimeOffset.UtcNow);
         var scheduler = new OrbitalScheduler(
             definitions,
             new ProcessTaskExecutor(modules),

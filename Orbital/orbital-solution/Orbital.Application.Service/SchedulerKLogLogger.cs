@@ -2,7 +2,7 @@ using Murcex.Orbital.Logging;
 using Murcex.Orbital.Scheduler.Interface;
 using Murcex.Orbital.Scheduler.Models;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
 public sealed class SchedulerKLogLogger : ISchedulerLogger
 {

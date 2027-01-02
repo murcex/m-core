@@ -2,7 +2,7 @@ using System.Globalization;
 using Implements.Configuration;
 using Murcex.Orbital.Scheduler.Models;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
 public sealed class TaskDefinitionLoader
 {

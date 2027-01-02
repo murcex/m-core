@@ -10,17 +10,16 @@ Build the existing solution:
 dotnet build .\Orbital\orbital-solution\Orbital.sln
 ```
 
-Run the Hub Audit mode with an explicitly configured root and test device:
+Run the standalone service with a master root and test device:
 
 ```powershell
-dotnet run --project .\Orbital\orbital-solution\Orbital.Application.Audit\Orbital.Application.Audit.csproj -- `
-  --hub C:\OrbitalHub device-1
+.\Orbital.Agent.exe --root C:\Orbital --device-id device-1
 ```
 
-The mode initializes:
+On the first run, the service initializes and exits. Run it again to start the Hub and Agent. The Hub portion of the master root contains:
 
 ```text
-C:\OrbitalHub\
+C:\Orbital\hub\
   upload\
   failed\
   log\
@@ -31,7 +30,7 @@ C:\OrbitalHub\
     current.txt
 ```
 
-The root is outside the application binary and is never used as the Phase 3 runtime `modules` or `tasks` directory. Initialization is repeatable and preserves existing data. Use `Ctrl+C` to stop the Audit process; the Hub demonstration performs one awaited pass and exits.
+The Hub root is outside the application binary and is never used as the Phase 3 runtime `modules` or `tasks` directory. Initialization is repeatable and preserves existing data. Use `Ctrl+C` to stop `Orbital.Agent.exe`; the service performs ongoing Agent checks and scheduling.
 
 ## Package contract
 
@@ -87,7 +86,7 @@ GetManifest(deviceId, masterHash)
 GetFile(deviceId, masterHash, fileId)
 ```
 
-The Audit host composes `LocalHub` behind `LocalHubClient`; a future HTTP client can replace that implementation without changing the consumer contract. Manifest and file retrieval are bound to the requested immutable snapshot. Unknown devices, hashes, and file IDs return explicit result statuses.
+The service composes `LocalHub` behind `LocalHubClient`; a future HTTP client can replace that implementation without changing the consumer contract. Manifest and file retrieval are bound to the requested immutable snapshot. Unknown devices, hashes, and file IDs return explicit result statuses.
 
 ## Tests
 

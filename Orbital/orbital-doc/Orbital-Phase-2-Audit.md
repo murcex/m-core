@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Phase 2 adds a locally runnable Audit application around the existing scheduler and standalone local logger. It exercises scheduled work with dummy in-memory tasks and makes scheduler activity visible in both the console and local log files.
+Phase 2 added a locally runnable host around the existing scheduler and standalone local logger. Its current host is `Orbital.Agent.exe`; the original Audit-only command is retained here as historical Phase 2 context.
 
 No real module processes, Windows service installation, network transmission, Kiroku dependency, or production task configuration is used.
 
 ## Solution and projects
 
-The Audit project is part of:
+The service project is part of:
 
 ```text
 Orbital\orbital-solution\Orbital.sln
@@ -17,46 +17,29 @@ Orbital\orbital-solution\Orbital.sln
 Projects:
 
 ```text
-Orbital.Application.Audit          // Runnable console Audit application
-Orbital.Application.Audit.Test     // MSTest integration tests
+Orbital.Application.Service          // Orbital.Agent.exe host
+Orbital.Application.Service.Test     // MSTest integration tests
 ```
 
-The Audit project references the existing scheduler, standalone logger, and the repository's `Implements.Configuration` project through `ProjectReference`.
+The service project references the existing scheduler, standalone logger, and the repository's `Implements.Configuration` project through `ProjectReference`.
 
 ## Configuration
 
-The default configuration file is:
+The current host derives its logging and storage paths from the master root:
 
 ```text
-Orbital\orbital-solution\Orbital.Application.Audit\Config.ini
+Orbital.Agent.exe --root C:\Orbital --device-id device-1
 ```
-
-It contains:
-
-```ini
-[application]
-log_directory=logs
-```
-
-Relative log paths are resolved relative to the configuration file. The default therefore writes logs to a `logs` directory beside the copied `Config.ini` in the application's output directory.
-
-An alternate configuration file can be supplied as the first application argument:
-
-```text
-Orbital.Application.Audit.exe C:\path\to\Config.ini
-```
-
-Missing files, missing sections, missing `log_directory`, empty values, and paths that point to files are rejected explicitly.
 
 ## Running the Audit
 
-From the repository root:
+The current host is run from the published executable:
 
 ```powershell
-dotnet run --project .\Orbital\orbital-solution\Orbital.Application.Audit\Orbital.Application.Audit.csproj
+.\Orbital.Agent.exe --root C:\Orbital --device-id device-1
 ```
 
-The Audit clock advances one scheduler minute per real second so the scheduler can be observed without waiting for real minutes. Press `Ctrl+C` to stop cleanly.
+On first run the root structure is initialized and the process exits; run it again to start scheduling. The service clock advances one scheduler minute per real second. Press `Ctrl+C` to stop cleanly.
 
 The application creates three in-memory scheduled tasks:
 
@@ -99,7 +82,7 @@ The Audit tests cover:
 Run the Audit tests with:
 
 ```powershell
-dotnet test .\Orbital\orbital-solution\Orbital.Application.Audit.Test\Orbital.Application.Audit.Test.csproj
+dotnet test .\Orbital\orbital-solution\Orbital.Application.Service.Test\Orbital.Application.Service.Test.csproj
 ```
 
 Run all existing Orbital tests with:

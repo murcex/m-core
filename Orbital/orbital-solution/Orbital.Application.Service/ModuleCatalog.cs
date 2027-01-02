@@ -1,4 +1,4 @@
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
 public sealed record ModuleInstallation(
     string Name,

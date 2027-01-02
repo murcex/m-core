@@ -1,22 +1,38 @@
-using Murcex.Orbital.Audit;
+using Murcex.Orbital.Service;
 using Murcex.Orbital.Scheduler.Models;
 
-namespace Murcex.Orbital.Audit.Test;
+namespace Murcex.Orbital.Service.Test;
 
 [TestClass]
 public sealed class Phase3Tests
 {
+    [TestMethod]
+    public void ServiceLayoutInitializesSeparateAgentAndHubRoots()
+    {
+        using var directory = TemporaryDirectory.Create();
+        var root = Path.Combine(directory.Path, "orbital");
+        var layout = ServiceLayout.FromRoot(root);
+
+        Assert.IsFalse(layout.IsInitialized());
+        layout.Initialize("device-1");
+
+        Assert.IsTrue(layout.IsInitialized());
+        Assert.IsTrue(Directory.Exists(Path.Combine(root, "agent", "managed")));
+        Assert.IsTrue(Directory.Exists(Path.Combine(root, "hub", "upload")));
+        Assert.IsTrue(Directory.Exists(Path.Combine(root, "hub", "inventory")));
+    }
+
     [TestMethod]
     public void HomeInitializationIsRepeatableAndPreservesFiles()
     {
         using var directory = TemporaryDirectory.Create();
         var homePath = Path.Combine(directory.Path, "home");
 
-        var home = AuditHome.Initialize(homePath);
+        var home = ServiceHome.Initialize(homePath);
         var marker = Path.Combine(home.TasksDirectory, "keep.txt");
         File.WriteAllText(marker, "preserve");
 
-        var repeated = AuditHome.Initialize(homePath);
+        var repeated = ServiceHome.Initialize(homePath);
 
         Assert.AreEqual(home.RootDirectory, repeated.RootDirectory);
         Assert.AreEqual("preserve", File.ReadAllText(marker));
@@ -30,7 +46,7 @@ public sealed class Phase3Tests
     public void TaskLoaderLoadsCycleAndDailyTasks()
     {
         using var directory = TemporaryDirectory.Create();
-        var home = AuditHome.Initialize(Path.Combine(directory.Path, "home"));
+        var home = ServiceHome.Initialize(Path.Combine(directory.Path, "home"));
         CreateModule(home, "DummyModule");
         File.WriteAllText(
             Path.Combine(home.TasksDirectory, "cycle.ini"),
@@ -52,7 +68,7 @@ public sealed class Phase3Tests
     public void EmptyTaskDirectoryLoadsNoTasks()
     {
         using var directory = TemporaryDirectory.Create();
-        var home = AuditHome.Initialize(Path.Combine(directory.Path, "home"));
+        var home = ServiceHome.Initialize(Path.Combine(directory.Path, "home"));
 
         var definitions = new TaskDefinitionLoader().Load(
             home.TasksDirectory,
@@ -65,7 +81,7 @@ public sealed class Phase3Tests
     public void TaskLoaderRejectsDuplicateAndMissingModules()
     {
         using var directory = TemporaryDirectory.Create();
-        var home = AuditHome.Initialize(Path.Combine(directory.Path, "home"));
+        var home = ServiceHome.Initialize(Path.Combine(directory.Path, "home"));
         File.WriteAllText(
             Path.Combine(home.TasksDirectory, "missing.ini"),
             "[missing-task]\nmodule=Missing\ncycle=1m");
@@ -83,7 +99,7 @@ public sealed class Phase3Tests
     public void TaskLoaderRejectsMalformedSchedule()
     {
         using var directory = TemporaryDirectory.Create();
-        var home = AuditHome.Initialize(Path.Combine(directory.Path, "home"));
+        var home = ServiceHome.Initialize(Path.Combine(directory.Path, "home"));
         CreateModule(home, "DummyModule");
         var path = Path.Combine(home.TasksDirectory, "invalid.ini");
         File.WriteAllText(
@@ -103,7 +119,7 @@ public sealed class Phase3Tests
     public async Task ProcessExecutorMapsSuccessfulAndFailedResults()
     {
         using var directory = TemporaryDirectory.Create();
-        var home = AuditHome.Initialize(Path.Combine(directory.Path, "home"));
+        var home = ServiceHome.Initialize(Path.Combine(directory.Path, "home"));
         CreateModule(home, "DummyModule");
         var catalog = ModuleCatalog.Create(home.ModulesDirectory);
         var output = new List<string>();
@@ -167,7 +183,7 @@ public sealed class Phase3Tests
     public void ModuleCatalogRejectsTraversalAndMissingExecutables()
     {
         using var directory = TemporaryDirectory.Create();
-        var home = AuditHome.Initialize(Path.Combine(directory.Path, "home"));
+        var home = ServiceHome.Initialize(Path.Combine(directory.Path, "home"));
         var catalog = ModuleCatalog.Create(home.ModulesDirectory);
 
         var traversal = Assert.Throws<InvalidOperationException>(
@@ -181,7 +197,7 @@ public sealed class Phase3Tests
         StringAssert.Contains(missing.Message, "missing its executable");
     }
 
-    private static void CreateModule(AuditHome home, string name)
+    private static void CreateModule(ServiceHome home, string name)
     {
         var directory = Path.Combine(home.ModulesDirectory, name);
         Directory.CreateDirectory(directory);

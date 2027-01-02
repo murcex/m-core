@@ -1,8 +1,8 @@
 using Murcex.Orbital.Hub;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
-public static class Phase4HubAuditRunner
+public static class Phase4HubRunner
 {
     public static async Task RunAsync(
         string hubRoot,

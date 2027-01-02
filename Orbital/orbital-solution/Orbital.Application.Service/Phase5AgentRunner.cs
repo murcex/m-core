@@ -3,9 +3,9 @@ using Murcex.Orbital.Hub;
 using Murcex.Orbital.Scheduler;
 using Murcex.Orbital.Scheduler.Interface;
 
-namespace Murcex.Orbital.Audit;
+namespace Murcex.Orbital.Service;
 
-public static class Phase5AgentAuditRunner
+public static class Phase5AgentRunner
 {
     public static async Task RunAsync(
         string hubRoot,
@@ -15,7 +15,7 @@ public static class Phase5AgentAuditRunner
     {
         var client = new LocalHubClient(
             new LocalHub(new HubOptions(hubRoot, deviceId)));
-        var clock = new AuditClock(DateTimeOffset.UtcNow);
+        var clock = new ServiceClock(DateTimeOffset.UtcNow);
         var agent = new AgentManager(
             client,
             new AgentOptions(agentHome, deviceId),
@@ -28,7 +28,7 @@ public static class Phase5AgentAuditRunner
         Console.WriteLine($"Agent home: {agent.Home.RootDirectory}");
         Console.WriteLine($"Device: {deviceId}");
         Console.WriteLine($"Dispatch blocked: {agent.DispatchBlocked}");
-        Console.WriteLine("Audit clock advances one scheduler minute per second.");
+        Console.WriteLine("Service clock advances one scheduler minute per second.");
         Console.WriteLine("Press Ctrl+C to stop.");
 
         while (!cancellationToken.IsCancellationRequested)
