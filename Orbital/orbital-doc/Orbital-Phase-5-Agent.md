@@ -94,7 +94,7 @@ Unknown `${...}` tokens are rejected. The dummy module accepts
 or `write`). When module storage is available, it writes per-task run state
 under `storage\tasks\<task-id>`.
 
-For the accelerated local demonstration, use two five-minute tasks:
+For a real-time local demonstration, use two five-minute tasks:
 
 ```ini
 [fast-sensor]
@@ -114,11 +114,10 @@ argument.duration_seconds=8
 argument.storage_action=append
 ```
 
-The service clock advances one scheduler minute per real second, so the
-five-minute boundary occurs every five real seconds in the demonstration.
-The slow task remains active across the next boundary and its due occurrence
-is skipped; the fast task completes before that boundary. For a real-time
-demonstration, set `duration_seconds` to a value between 360 and 540 instead.
+The service uses real UTC time, so the five-minute boundary occurs every five
+real minutes. The slow task remains active across the next boundary and its
+due occurrence is skipped; the fast task completes before that boundary. For
+an accelerated test, use a test clock rather than the production service host.
 
 ## Startup, updates, and offline operation
 
@@ -139,7 +138,7 @@ The Agent registers hidden internal tasks in the same scheduler:
 
 Interval schedules use fixed UTC boundaries and support `1m`, `5m`, `10m`, `15m`, `30m`, and `1h`. A due check dispatches at most one overdue occurrence and advances to a future boundary. Existing runs retain their version. A task ID has one active-run marker across definition changes, removal, reintroduction, and module-version activation; a due occurrence while active is skipped.
 
-For debugging, every scheduler cycle emits a summary to the console and local logs. A cycle with no due work reports `zero jobs to run`; a cycle that dispatches work reports the number started and each task ID. The Audit clock advances one scheduler minute per second, so these summaries make each accelerated cycle visible without waiting for a real minute.
+For debugging, every scheduler cycle emits a summary to the console and local logs. A cycle with no due work reports `zero jobs to run`; a cycle that dispatches work reports the number started and each task ID. The standalone service uses real UTC time; accelerated clocks belong only in focused tests.
 
 New module versions are installed side by side and selected for new dispatches only after complete activation. Cleanup skips versions referenced by active runs or pending state and removes retired versions only in later passes when no references remain.
 

@@ -20,10 +20,10 @@ public static class Phase3ServiceRunner
         Console.WriteLine($"Service home: {home.RootDirectory}");
         Console.WriteLine($"Local logs: {home.LogsDirectory}");
         Console.WriteLine($"Loaded tasks: {definitions.Count}");
-        Console.WriteLine("Service clock advances one scheduler minute per second.");
+        Console.WriteLine("Service clock uses real UTC time.");
         Console.WriteLine("Press Ctrl+C to stop.");
 
-        var clock = new ServiceClock(DateTimeOffset.UtcNow);
+        var clock = new SystemOrbitalClock();
         var scheduler = new OrbitalScheduler(
             definitions,
             new ProcessTaskExecutor(modules),
@@ -34,7 +34,6 @@ public static class Phase3ServiceRunner
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                clock.Advance(TimeSpan.FromMinutes(1));
                 await scheduler.CheckDueTasksAsync(cancellationToken).ConfigureAwait(false);
                 await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken)
                     .ConfigureAwait(false);

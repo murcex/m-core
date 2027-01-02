@@ -40,7 +40,7 @@ try
 
     var hub = new LocalHub(new HubOptions(layout.HubRoot, deviceId));
     var client = new LocalHubClient(hub);
-    var clock = new ServiceClock(DateTimeOffset.UtcNow);
+    var clock = new SystemOrbitalClock();
     var agent = new AgentManager(
         client,
         new AgentOptions(layout.AgentRoot, deviceId),
@@ -54,12 +54,11 @@ try
     Console.WriteLine($"Hub root: {layout.HubRoot}");
     Console.WriteLine($"Device: {deviceId}");
     Console.WriteLine($"Dispatch blocked: {agent.DispatchBlocked}");
-    Console.WriteLine("Service clock advances one scheduler minute per second.");
+    Console.WriteLine("Service clock uses real UTC time.");
     Console.WriteLine("Press Ctrl+C to stop.");
 
     while (!cancellation.IsCancellationRequested)
     {
-        clock.Advance(TimeSpan.FromMinutes(1));
         await scheduler.CheckDueTasksAsync(cancellation.Token)
             .ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(1), cancellation.Token)
@@ -76,14 +75,4 @@ catch (Exception exception)
 {
     Console.Error.WriteLine($"Service failed: {exception}");
     return 1;
-}
-
-internal sealed class ServiceClock(DateTimeOffset utcNow) : IOrbitalClock
-{
-    public DateTimeOffset UtcNow { get; private set; } = utcNow;
-
-    public void Advance(TimeSpan amount)
-    {
-        UtcNow = UtcNow.Add(amount);
-    }
 }
