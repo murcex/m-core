@@ -55,15 +55,44 @@ internal static class AgentTaskParser
                 $"Task '{taskId}' must define exactly one schedule.");
         }
 
+        var arguments = new Dictionary<string, string>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in section.Value)
+        {
+            const string prefix = "argument.";
+            if (!entry.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var name = entry.Key[prefix.Length..].Trim();
+            if (string.IsNullOrWhiteSpace(name) ||
+                name.Any(character =>
+                    !char.IsLetterOrDigit(character) &&
+                    character is not '_' and not '-'))
+            {
+                throw new InvalidOperationException(
+                    $"Task '{taskId}' has invalid argument name '{entry.Key}'.");
+            }
+
+            if (!arguments.TryAdd(name, entry.Value))
+            {
+                throw new InvalidOperationException(
+                    $"Task '{taskId}' defines duplicate argument '{name}'.");
+            }
+        }
+
         var definition = hasCycle
             ? new ScheduledTaskDefinition(
                 taskId,
                 moduleId,
-                ParseCycle(cycle!, taskId))
+                ParseCycle(cycle!, taskId),
+                Arguments: arguments)
             : new ScheduledTaskDefinition(
                 taskId,
                 moduleId,
-                DailyUtcTime: DailyTime(atUtc!, taskId));
+                DailyUtcTime: DailyTime(atUtc!, taskId),
+                Arguments: arguments);
         return TaskDefinitionValidator.Validate([definition]).Single();
     }
 

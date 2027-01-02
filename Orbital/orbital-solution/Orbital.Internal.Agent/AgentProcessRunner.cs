@@ -12,6 +12,7 @@ internal sealed class AgentProcessRunner
     public async Task RunAsync(
         AgentManager.ManagedModule module,
         string taskId,
+        IReadOnlyDictionary<string, string>? arguments,
         CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())
@@ -38,6 +39,21 @@ internal sealed class AgentProcessRunner
                 CreateNoWindow = true
             }
         };
+        foreach (var argument in arguments ??
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
+        {
+            process.StartInfo.ArgumentList.Add($"--{argument.Key}");
+            process.StartInfo.ArgumentList.Add(
+                ResolveArgument(
+                    argument.Value,
+                    taskId,
+                    module));
+        }
+
+        process.StartInfo.Environment["ORBITAL_TASK_ID"] = taskId;
+        process.StartInfo.Environment["ORBITAL_MODULE_ID"] = module.Id;
+        process.StartInfo.Environment["ORBITAL_MODULE_ROOT"] =
+            module.VersionDirectory;
         process.StartInfo.Environment["ORBITAL_MODULE_STORAGE"] =
             module.StorageDirectory;
 
@@ -97,6 +113,31 @@ internal sealed class AgentProcessRunner
                 $"Task '{taskId}' module '{module.Id}' exited with code " +
                 $"{process.ExitCode}. {output} {error}".Trim());
         }
+    }
+
+    private static string ResolveArgument(
+        string value,
+        string taskId,
+        AgentManager.ManagedModule module)
+    {
+        var resolved = value
+            .Replace("${ORBITAL_TASK_ID}", taskId, StringComparison.Ordinal)
+            .Replace("${ORBITAL_MODULE_ID}", module.Id, StringComparison.Ordinal)
+            .Replace(
+                "${ORBITAL_MODULE_ROOT}",
+                module.VersionDirectory,
+                StringComparison.Ordinal)
+            .Replace(
+                "${ORBITAL_MODULE_STORAGE}",
+                module.StorageDirectory,
+                StringComparison.Ordinal);
+        if (resolved.Contains("${", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Task '{taskId}' contains an unsupported argument token.");
+        }
+
+        return resolved;
     }
 
     private static async Task<string> ReadOutputAsync(StreamReader reader)

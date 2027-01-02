@@ -125,6 +125,7 @@ public sealed class AgentManager
         await new AgentProcessRunner().RunAsync(
                 lease.Module,
                 definition.Id!,
+                definition.Arguments,
                 cancellationToken)
             .ConfigureAwait(false);
     }

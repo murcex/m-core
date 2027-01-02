@@ -4,7 +4,8 @@ try
 {
     var configurationPath = Path.Combine(AppContext.BaseDirectory, "Config.ini");
     var configuration = DummyModuleConfiguration.Load(configurationPath);
-    DummyModuleRunner.Run(configuration);
+    var arguments = DummyModuleArguments.Parse(args);
+    await DummyModuleRunner.RunAsync(configuration, arguments);
     return 0;
 }
 catch (Exception exception)

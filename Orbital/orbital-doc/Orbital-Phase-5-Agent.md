@@ -70,8 +70,8 @@ module=DummyModule
 cycle=1m
 argument.sensor_id=outside-01
 argument.unit=celsius
-argument.config=${ORBITAL_MODULE_ROOT}\task-cfg\${ORBITAL_TASK_ID}.ini
-argument.output=${ORBITAL_MODULE_STORAGE}
+argument.duration_seconds=8
+argument.storage_action=append
 ```
 
 Orbital expands only documented, reserved tokens when constructing the process argument list:
@@ -83,7 +83,42 @@ ${ORBITAL_MODULE_ROOT}    -> C:\Orbital\agent\managed\modules\DummyModule\<versi
 ${ORBITAL_MODULE_STORAGE} -> C:\Orbital\agent\storage\DummyModule
 ```
 
-`ORBITAL_MODULE_ROOT` is the immutable installed module-version directory and may contain author-supplied read-only files such as `task-cfg`. `ORBITAL_MODULE_STORAGE` is the module-specific writable runtime directory. `ORBITAL_TASK_STORAGE` and `ORBITAL_TASK_CONFIG` are intentionally not part of this contract; required configuration is deployed with the module or supplied as task arguments. Unknown tokens, unsafe paths, and arguments that escape owned directories must be rejected. The current process runner and dummy module still require the corresponding argument-passing implementation before this contract is executable.
+`ORBITAL_MODULE_ROOT` is the immutable installed module-version directory and may contain author-supplied read-only files such as `task-cfg`. `ORBITAL_MODULE_STORAGE` is the module-specific writable runtime directory. `ORBITAL_TASK_STORAGE` and `ORBITAL_TASK_CONFIG` are intentionally not part of this contract; required configuration is deployed with the module or supplied as task arguments. Unknown tokens are rejected; path-policy enforcement for arbitrary task arguments remains future hardening.
+
+The prototype process runner now passes each `argument.<name>=<value>` entry as
+`--<name> <value>`, using the process API's argument list so values are not
+manually shell-quoted. It also sets `ORBITAL_TASK_ID`, `ORBITAL_MODULE_ID`,
+`ORBITAL_MODULE_ROOT`, and `ORBITAL_MODULE_STORAGE` in the child environment.
+Unknown `${...}` tokens are rejected. The dummy module accepts
+`--sensor-id`, `--unit`, `--duration-seconds`, and `--storage-action` (`append`
+or `write`). When module storage is available, it writes per-task run state
+under `storage\tasks\<task-id>`.
+
+For the accelerated local demonstration, use two five-minute tasks:
+
+```ini
+[fast-sensor]
+module=DummyModule
+cycle=5m
+argument.sensor_id=outside-01
+argument.unit=celsius
+argument.duration_seconds=1
+argument.storage_action=append
+
+[slow-sensor]
+module=DummyModule
+cycle=5m
+argument.sensor_id=outside-02
+argument.unit=celsius
+argument.duration_seconds=8
+argument.storage_action=append
+```
+
+The service clock advances one scheduler minute per real second, so the
+five-minute boundary occurs every five real seconds in the demonstration.
+The slow task remains active across the next boundary and its due occurrence
+is skipped; the fast task completes before that boundary. For a real-time
+demonstration, set `duration_seconds` to a value between 360 and 540 instead.
 
 ## Startup, updates, and offline operation
 
