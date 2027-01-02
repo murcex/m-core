@@ -26,6 +26,9 @@ public sealed class SchedulerKLogLogger : ISchedulerLogger
         {
             switch (logEvent.Kind)
             {
+                case SchedulerLogEventKind.CycleSummary:
+                    LogCycleSummary(logEvent);
+                    break;
                 case SchedulerLogEventKind.Dispatch:
                     StartTask(logEvent);
                     break;
@@ -50,6 +53,12 @@ public sealed class SchedulerKLogLogger : ISchedulerLogger
                 $"{exception.GetType().Name}: {exception.Message}");
             throw;
         }
+    }
+
+    private static void LogCycleSummary(SchedulerLogEvent logEvent)
+    {
+        using var log = KManager.NewInstance("Scheduler-Cycle");
+        log.Info(BuildMessage(logEvent));
     }
 
     private void StartTask(SchedulerLogEvent logEvent)

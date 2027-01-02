@@ -2,6 +2,7 @@ namespace Murcex.Orbital.Scheduler.Models;
 
 public enum SchedulerLogEventKind
 {
+    CycleSummary,
     Dispatch,
     SkippedOverlap,
     Completed,

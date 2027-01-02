@@ -152,6 +152,15 @@ public sealed class OrbitalScheduler
             StartRun(state, cancellationToken);
         }
 
+        _logger.Log(new SchedulerLogEvent(
+            SchedulerLogEventKind.CycleSummary,
+            "__scheduler_cycle",
+            dispatches.Count == 0
+                ? "Scheduler cycle completed; zero jobs to run; ending 1-minute cycle."
+                : $"Scheduler cycle completed; started {dispatches.Count} " +
+                  $"job{(dispatches.Count == 1 ? string.Empty : "s")}: " +
+                  $"{string.Join(", ", dispatches.Select(state => state.Definition.Id))}."));
+
         return Task.CompletedTask;
     }
 

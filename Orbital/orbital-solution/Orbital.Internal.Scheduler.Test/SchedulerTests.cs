@@ -141,6 +141,46 @@ public sealed class SchedulerTests
     }
 
     [TestMethod]
+    public async Task CycleSummaryReportsZeroJobsWhenNothingIsDue()
+    {
+        var clock = new TestClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var logger = new RecordingLogger();
+        var scheduler = CreateScheduler(
+            clock,
+            new RecordingExecutor(),
+            logger,
+            new ScheduledTaskDefinition("task", "module", TimeSpan.FromMinutes(10)));
+
+        await scheduler.CheckDueTasksAsync();
+
+        var summary = logger.Events.Single(
+            logEvent => logEvent.Kind == SchedulerLogEventKind.CycleSummary);
+        StringAssert.Contains(summary.Message, "zero jobs to run");
+    }
+
+    [TestMethod]
+    public async Task CycleSummaryReportsStartedJobNames()
+    {
+        var clock = new TestClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var logger = new RecordingLogger();
+        var scheduler = CreateScheduler(
+            clock,
+            new RecordingExecutor(),
+            logger,
+            new ScheduledTaskDefinition("first", "module", TimeSpan.FromMinutes(1)),
+            new ScheduledTaskDefinition("second", "module", TimeSpan.FromMinutes(1)));
+
+        clock.UtcNow = clock.UtcNow.AddMinutes(1);
+        await scheduler.CheckDueTasksAsync();
+
+        var summary = logger.Events.Single(
+            logEvent => logEvent.Kind == SchedulerLogEventKind.CycleSummary);
+        StringAssert.Contains(summary.Message, "started 2 jobs");
+        StringAssert.Contains(summary.Message, "first");
+        StringAssert.Contains(summary.Message, "second");
+    }
+
+    [TestMethod]
     public async Task DelayedChecksDispatchOnceAndAdvancePastOverdueOccurrences()
     {
         var clock = new TestClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
@@ -260,6 +300,15 @@ public sealed class SchedulerTests
         params ScheduledTaskDefinition[] definitions)
     {
         return new OrbitalScheduler(definitions, executor, clock);
+    }
+
+    private static OrbitalScheduler CreateScheduler(
+        TestClock clock,
+        IScheduledTaskExecutor executor,
+        ISchedulerLogger logger,
+        params ScheduledTaskDefinition[] definitions)
+    {
+        return new OrbitalScheduler(definitions, executor, clock, logger);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
