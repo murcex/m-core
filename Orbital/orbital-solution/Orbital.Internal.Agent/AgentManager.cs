@@ -633,6 +633,14 @@ public sealed class AgentManager
             return;
         }
 
+        if (_state.PendingHash is not null ||
+            Directory.EnumerateFileSystemEntries(_home.StagingDirectory).Any())
+        {
+            _logger.Info(
+                "Cleanup skipped because an update is pending or staged work exists.");
+            return;
+        }
+
         var required = desired.Modules
             .Select(ModuleVersionDirectory)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -669,6 +677,74 @@ public sealed class AgentManager
                         exception.Message);
                 }
             }
+        }
+
+        CleanupRetiredModuleStorage(
+            desired.Modules.Select(module => module.Id).ToHashSet(
+                StringComparer.OrdinalIgnoreCase));
+    }
+
+    private void CleanupRetiredModuleStorage(ISet<string> desiredModuleIds)
+    {
+        if (!Directory.Exists(_home.StorageDirectory))
+        {
+            return;
+        }
+
+        foreach (var storageDirectory in Directory.GetDirectories(
+                     _home.StorageDirectory))
+        {
+            var moduleId = Path.GetFileName(storageDirectory);
+            if (desiredModuleIds.Contains(moduleId))
+            {
+                continue;
+            }
+
+            var managedModuleDirectory = AgentPath.SafeCombine(
+                _home.ManagedModulesDirectory,
+                moduleId);
+            if (Directory.Exists(managedModuleDirectory) &&
+                Directory.EnumerateDirectories(managedModuleDirectory).Any())
+            {
+                _logger.Info(
+                    $"Module storage cleanup skipped because retained versions exist " +
+                    $"module={moduleId}");
+                continue;
+            }
+
+            if (HasActiveModuleReference(moduleId))
+            {
+                _logger.Info(
+                    $"Module storage cleanup skipped because a run is active " +
+                    $"module={moduleId}");
+                continue;
+            }
+
+            try
+            {
+                Directory.Delete(storageDirectory, recursive: true);
+                _logger.Info(
+                    $"Retired module storage removed module={moduleId} " +
+                    $"path={storageDirectory}");
+            }
+            catch (Exception exception)
+            {
+                _logger.Error(
+                    $"Retired module storage cleanup failed module={moduleId}: " +
+                    exception.Message);
+            }
+        }
+    }
+
+    private bool HasActiveModuleReference(string moduleId)
+    {
+        var moduleRoot = Path.GetFullPath(
+            AgentPath.SafeCombine(_home.ManagedModulesDirectory, moduleId)) +
+            Path.DirectorySeparatorChar;
+        lock (_sync)
+        {
+            return _activeModuleReferences.Keys.Any(path =>
+                path.StartsWith(moduleRoot, StringComparison.OrdinalIgnoreCase));
         }
     }
 

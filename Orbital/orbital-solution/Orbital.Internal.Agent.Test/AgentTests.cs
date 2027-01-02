@@ -77,6 +77,35 @@ public sealed class AgentTests
         }
     }
 
+    [TestMethod]
+    public async Task RemovedModuleStorageIsDeletedAfterRetiredVersionCleanup()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var hub = new FakeHub(
+                CreateManifest("module-v1", "[task]\nmodule=module\ncycle=1m\n"));
+            var agent = new AgentManager(
+                hub,
+                new AgentOptions(Path.Combine(root, "agent"), "device"),
+                new TestClock(DateTimeOffset.UtcNow));
+            await agent.InitializeAsync();
+
+            var storage = Path.Combine(root, "agent", "storage", "module");
+            File.WriteAllText(Path.Combine(storage, "state.txt"), "runtime state");
+            hub.Manifest = new HubManifest("device", Guid.NewGuid().ToString("N"), [], []);
+
+            await agent.RunHubCheckAsync(CancellationToken.None);
+            await agent.RunCleanupAsync(CancellationToken.None);
+
+            Assert.IsFalse(Directory.Exists(storage));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static HubManifest CreateManifest(string moduleText, string taskText)
     {
         var module = Encoding.UTF8.GetBytes(moduleText);

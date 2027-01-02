@@ -58,7 +58,7 @@ On the first run, the executable creates the complete structure, initializes the
 
 The Hub root is used only through `IOrbitalHubClient`. The Agent owns its `agent` subtree:
 
-Installed module-version directories and task INI files are Hub-managed. Module versions must not write into their installed directory. A module receives its shared writable storage path in `ORBITAL_MODULE_STORAGE`; that directory is shared by versions of the same module. Logs, state, staging, old versions, and unrelated paths are not removed by task or module publication cleanup. Phase 3 files are not adopted; use a separate Agent home for managed content.
+Installed module-version directories and task INI files are Hub-managed. Module versions must not write into their installed directory. On activation, the Agent creates `agent\storage\<module-id>` if needed and exposes that path as `ORBITAL_MODULE_STORAGE`; it is shared by versions and tasks of the same module and starts empty for a new module. When a module is removed, cleanup deletes its Agent-owned storage only after no desired or retained versions, active runs, pending updates, or staged work reference it. Logs, state, and unrelated paths are never removed by this policy. Phase 3 files are not adopted; use a separate Agent home for managed content.
 
 ## Startup, updates, and offline operation
 
